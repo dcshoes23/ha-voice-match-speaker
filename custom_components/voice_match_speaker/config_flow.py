@@ -26,7 +26,9 @@ class VoiceMatchSpeakerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ):
                 sources[entity_id] = entity.name or entity_id
 
-        agents: dict[str, str] = {}
+        agents: dict[str, str] = {
+            conversation.HOME_ASSISTANT_AGENT: "Home Assistant (built-in)",
+        }
         for entity_id in self.hass.states.async_entity_ids("conversation"):
             if entity_id == conversation.HOME_ASSISTANT_AGENT:
                 continue
@@ -55,14 +57,14 @@ class VoiceMatchSpeakerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if not sources:
             return self.async_abort(reason="no_wyoming_stt")
-        if not agents:
-            return self.async_abort(reason="no_conversation_agent")
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_SOURCE_STT): vol.In(sources),
-                    vol.Required(CONF_TARGET_AGENT): vol.In(agents),
+                    vol.Required(
+                        CONF_TARGET_AGENT, default=conversation.HOME_ASSISTANT_AGENT
+                    ): vol.In(agents),
                 }
             ),
             errors=errors,

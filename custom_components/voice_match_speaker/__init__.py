@@ -5,15 +5,15 @@ from pathlib import Path
 import voluptuous as vol
 
 from homeassistant.components import frontend
+from homeassistant.components.conversation import HOME_ASSISTANT_AGENT
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.helpers import config_validation as cv
 
-from .const import ATTR_SENTENCE, DOMAIN, SERVICE_LOOKUP
+from .const import ATTR_SENTENCE, CONF_TARGET_AGENT, DOMAIN, SERVICE_LOOKUP
 from .speaker import speaker_for_sentence
 
-PLATFORMS = ["stt", "conversation"]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
@@ -44,12 +44,19 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+def _platforms(entry: ConfigEntry) -> list[str]:
+    """Leave local intent handling to Assist when using its built-in agent."""
+    if entry.data[CONF_TARGET_AGENT] == HOME_ASSISTANT_AGENT:
+        return ["stt"]
+    return ["stt", "conversation"]
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up the STT and conversation wrapper entities."""
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    """Set up speech-to-text and the optional conversation wrapper."""
+    await hass.config_entries.async_forward_entry_setups(entry, _platforms(entry))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload wrapper entities."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    return await hass.config_entries.async_unload_platforms(entry, _platforms(entry))

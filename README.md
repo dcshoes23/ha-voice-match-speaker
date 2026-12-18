@@ -1,14 +1,14 @@
 # Voice Match Speaker for Home Assistant
 
-This custom integration keeps [Wyoming Voice Match](https://github.com/jxlarrea/wyoming-voice-match) speaker tags out of Assist's command text while making the speaker available to sentence automations and the LLM conversation agent. It leaves Home Assistant's local intent and sentence matching in charge.
+This custom integration keeps [Wyoming Voice Match](https://github.com/jxlarrea/wyoming-voice-match) speaker tags out of Assist's command text while making the speaker available to sentence automations and optionally an LLM conversation agent. It leaves Home Assistant's local intent and sentence matching in charge.
 
 ## Requirements
 
 - An existing Wyoming Voice Match STT entity in Home Assistant.
 - Voice Match configured with `TAG_SPEAKER=true` and at least one enrolled speaker.
-- A conversation agent for requests that do not match local commands.
+- Home Assistant’s built-in conversation agent is sufficient. An additional agent is optional.
 
-Tested on Home Assistant Core 2026.9.2.
+Built-in agent setup and speaker lookup tested on Home Assistant Core 2026.12.2 with simulated Wyoming responses.
 
 ## Install and configure
 
@@ -29,12 +29,20 @@ Copy `custom_components/voice_match_speaker` into your Home Assistant configurat
 
 ### Configure either installation
 
-1. Under **Settings → Devices & services**, add **Voice Match Speaker**. Select the Wyoming STT entity connected to Voice Match and your existing conversation agent.
-2. Under **Settings → Voice assistants**, select **Voice Match Speaker** for both speech-to-text and conversation agent. Enable **Prefer handling commands locally**.
+1. Under **Settings → Devices & services**, add **Voice Match Speaker**. Select the Wyoming STT entity connected to Voice Match.
+2. For **Conversation agent**, keep **Home Assistant (built-in)** for local use or choose an existing external agent.
+3. Under **Settings → Voice assistants**, edit your assistant and select **Voice Match Speaker** for speech-to-text. Choose the conversation agent according to the table below.
 
-The STT wrapper passes the audio iterator directly to the Wyoming entity, preserving its VAD and audio settings. It removes a leading `[speaker]` only after Voice Match returns a successful transcript. The conversation wrapper passes the exact clean sentence to the selected agent and adds a short speaker note to its extra system prompt. The selected agent must honor Home Assistant's `extra_system_prompt` for speaker context to reach the LLM.
+| Mode | Assistant conversation agent | Speaker information |
+| --- | --- | --- |
+| Built-in | Keep **Home Assistant** | Sentence automations can call `voice_match_speaker.lookup`. No extra conversation entity is created. |
+| External | Select **Voice Match Speaker** and enable **Prefer handling commands locally** | Sentence automations can use the same lookup. The wrapper also supplies the speaker to the external agent. |
 
-### Conversation settings shortcut
+For a local setup, leave the wake word and text-to-speech provider (such as Piper) unchanged. Try the sentence automation below with an enrolled voice. The built-in agent needs an explicit sentence automation for personalized responses such as “Who am I?”
+
+The STT wrapper passes the audio iterator directly to the Wyoming entity, preserving its VAD and audio settings. It removes a leading `[speaker]` only after Voice Match returns a successful transcript. In external mode, the conversation wrapper passes the exact clean sentence to the selected agent and adds a short speaker note to its extra system prompt. The selected agent must honor Home Assistant's `extra_system_prompt` for speaker context to reach the LLM.
+
+### Conversation settings shortcut (external mode)
 
 The gear beside the Voice Match conversation agent opens the underlying agent's native settings dialog, including its prompt and tools. Changes are saved to that agent and also apply to other assistants using it. For providers such as Google Gemini, the shortcut resolves the exact conversation subentry.
 
@@ -74,4 +82,11 @@ When the selected conversation agent supports streamed responses, the wrapper ad
 python3 -m unittest discover -s tests -v
 python3 -m compileall -q custom_components tests
 node --test tests/frontend_settings.test.cjs
+```
+
+Run the Home Assistant integration tests separately in a Python 3.14 virtual environment. These exercise setup, reload, sentence lookup and unload using simulated Wyoming responses.
+
+```sh
+python -m pip install -r integration_tests/requirements.txt
+python -m pytest -p no:respx --asyncio-mode=auto integration_tests
 ```

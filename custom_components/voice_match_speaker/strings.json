@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Voice Match Speaker",
-        "description": "Select the Wyoming Voice Match STT entity and the conversation agent to receive unmatched requests.",
+        "description": "Select your Wyoming Voice Match STT entity. Choose Home Assistant (built-in) for local commands and sentence automations without an extra agent.",
         "data": {
           "source_stt": "Voice Match STT entity",
           "target_agent": "Conversation agent"
@@ -15,8 +15,7 @@
       "invalid_agent": "Select an available conversation agent."
     },
     "abort": {
-      "no_wyoming_stt": "Set up Voice Match through the Wyoming integration first.",
-      "no_conversation_agent": "Set up a conversation agent first."
+      "no_wyoming_stt": "Set up Voice Match through the Wyoming integration first."
     }
   }
 }
